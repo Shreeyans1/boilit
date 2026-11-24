@@ -1,14 +1,14 @@
 import { getTodayDateString, formatFriendlyDate } from '../utils/storage';
 
-export default function Header() {
+export default function Header({ menuLocation, menuDate } = {}) {
   const todayFriendly = formatFriendlyDate(getTodayDateString());
 
   return (
     <header className="pt-2 pb-6 border-b border-stone-200 mb-6 sm:mb-8">
       <div className="flex items-center justify-between text-xs font-mono text-stone-500 uppercase tracking-wider mb-2">
-        <span>Purdue University</span>
+        <span>Purdue University{menuLocation ? ` · ${menuLocation}` : ''}</span>
         <span className="bg-cream/40 text-stone-700 border border-cream-border/60 px-2 py-0.5 rounded text-[11px] font-mono">
-          {todayFriendly}
+          {menuDate ? `${menuDate}` : todayFriendly}
         </span>
       </div>
 

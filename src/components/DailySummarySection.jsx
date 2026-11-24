@@ -3,6 +3,9 @@ export default function DailySummarySection({
   journey,
   preferences,
   totalCalories,
+  totalProtein = 0,
+  totalCarbs = 0,
+  totalFat = 0,
   onRestartJourney,
   onNavigateToMeal,
 }) {
@@ -96,6 +99,34 @@ export default function DailySummarySection({
                   className="h-full bg-mint rounded-full transition-all duration-300"
                   style={{ width: `${Math.min(100, percentOfGoal)}%` }}
                 />
+              </div>
+            </div>
+
+            {/* Daily Macronutrients Breakdown */}
+            <div className="grid grid-cols-3 gap-2.5 pt-1">
+              <div className="p-3 rounded-lg border border-mint-border/50 bg-mint-tint/40 text-center">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-mint-dark block mb-0.5">
+                  Protein
+                </span>
+                <span className="font-mono text-lg font-semibold text-stone-900 tabular-nums">
+                  {totalProtein}g
+                </span>
+              </div>
+              <div className="p-3 rounded-lg border border-cream-border/70 bg-cream/30 text-center">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-stone-600 block mb-0.5">
+                  Carbs
+                </span>
+                <span className="font-mono text-lg font-semibold text-stone-900 tabular-nums">
+                  {totalCarbs}g
+                </span>
+              </div>
+              <div className="p-3 rounded-lg border border-sage-border/50 bg-sage-tint/40 text-center">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-sage-dark block mb-0.5">
+                  Fat
+                </span>
+                <span className="font-mono text-lg font-semibold text-stone-900 tabular-nums">
+                  {totalFat}g
+                </span>
               </div>
             </div>
 

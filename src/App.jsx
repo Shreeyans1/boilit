@@ -4,6 +4,7 @@ import TimelineStepper from './components/TimelineStepper';
 import MealSection from './components/MealSection';
 import DailySummarySection from './components/DailySummarySection';
 import { MEAL_STEPS, INITIAL_PREFERENCES_STATE } from './constants/boilitData';
+import { fetchAndParseHfsMenu } from './services/hfsParser';
 import {
   getTodayDateString,
   loadUserPreferences,
@@ -16,7 +17,7 @@ import {
 function App() {
   const todayStr = useMemo(() => getTodayDateString(), []);
 
-  // 1. User Preferences State (persisted across days)
+  // 1. User Preferences State (persisted across sessions)
   const [preferences, setPreferences] = useState(() => {
     return loadUserPreferences() || INITIAL_PREFERENCES_STATE;
   });
@@ -25,6 +26,30 @@ function App() {
   const [journey, setJourney] = useState(() => {
     return loadDailyJourney(todayStr);
   });
+
+  // 3. HFS Menu Data State (dynamically parsed from XML)
+  const [menuData, setMenuData] = useState(null);
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState(null);
+
+  // Load and parse Purdue HFS Menu XML on mount
+  useEffect(() => {
+    async function loadMenu() {
+      try {
+        setMenuLoading(true);
+        // Generic: loads local XML file now, easily swapped for live HFS link later
+        const parsed = await fetchAndParseHfsMenu('/data/wiley-menu.xml');
+        setMenuData(parsed);
+      } catch (err) {
+        console.error('Failed to load Purdue HFS menu:', err);
+        setMenuError(err.message);
+      } finally {
+        setMenuLoading(false);
+      }
+    }
+
+    loadMenu();
+  }, []);
 
   // Save journey whenever it changes
   useEffect(() => {
@@ -160,8 +185,11 @@ function App() {
     return consumedMeals.reduce(
       (acc, meal) => ({
         calories: acc.calories + (meal.calories || 0),
+        protein: acc.protein + (meal.protein || 0),
+        carbs: acc.carbs + (meal.carbs || 0),
+        fat: acc.fat + (meal.fat || 0),
       }),
-      { calories: 0 }
+      { calories: 0, protein: 0, carbs: 0, fat: 0 }
     );
   }, [journey.meals]);
 
@@ -169,7 +197,7 @@ function App() {
     <div className="min-h-screen bg-[#FBFBFA] text-stone-900 py-6 sm:py-10 px-4 sm:px-6">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
-        <Header />
+        <Header menuLocation={menuData?.location} menuDate={menuData?.date} />
 
         {/* Stepper & Calorie Status */}
         <TimelineStepper
@@ -179,6 +207,19 @@ function App() {
           totalCalories={totals.calories}
           onNavigateToSection={scrollToSection}
         />
+
+        {/* Menu Loading or Error Notice */}
+        {menuLoading && (
+          <div className="p-4 rounded-xl border border-stone-200 bg-white text-xs text-stone-500 mb-6 font-mono">
+            Loading Purdue HFS menu data...
+          </div>
+        )}
+
+        {menuError && (
+          <div className="p-4 rounded-xl border border-red-200 bg-red-50/50 text-xs text-red-700 mb-6">
+            Could not parse menu data: {menuError}
+          </div>
+        )}
 
         {/* Vertical Timeline Journey */}
         <main className="relative">
@@ -192,6 +233,7 @@ function App() {
             unlockRequirement="Available from the start of your day."
             loggedMeal={journey.meals.breakfast}
             preferences={preferences}
+            menuData={menuData}
             onSavePreferences={handleSavePreferences}
             onConfirmMeal={handleConfirmMeal}
             onSkipMeal={handleSkipMeal}
@@ -209,6 +251,7 @@ function App() {
             unlockRequirement="Complete or skip breakfast to unlock lunch."
             loggedMeal={journey.meals.lunch}
             preferences={preferences}
+            menuData={menuData}
             onSavePreferences={handleSavePreferences}
             onConfirmMeal={handleConfirmMeal}
             onSkipMeal={handleSkipMeal}
@@ -226,6 +269,7 @@ function App() {
             unlockRequirement="Complete or skip lunch to unlock dinner."
             loggedMeal={journey.meals.dinner}
             preferences={preferences}
+            menuData={menuData}
             onSavePreferences={handleSavePreferences}
             onConfirmMeal={handleConfirmMeal}
             onSkipMeal={handleSkipMeal}
@@ -239,6 +283,9 @@ function App() {
             journey={journey}
             preferences={preferences}
             totalCalories={totals.calories}
+            totalProtein={totals.protein}
+            totalCarbs={totals.carbs}
+            totalFat={totals.fat}
             onRestartJourney={handleRestartJourney}
             onNavigateToMeal={scrollToSection}
           />
@@ -247,7 +294,9 @@ function App() {
         {/* Footer */}
         <footer className="mt-12 pt-6 border-t border-stone-200 text-xs text-stone-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <span>BoilIt · Purdue University CS 19300</span>
-          <span className="text-stone-400 font-mono">Purdue residential dining</span>
+          <span className="font-mono text-stone-400">
+            {menuData ? `${menuData.location} Dining Court Data (${menuData.date})` : 'Purdue HFS Feed'}
+          </span>
         </footer>
       </div>
     </div>

@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import DailyPreferencesForm from './DailyPreferencesForm';
+import MealPlateCard from './MealPlateCard';
+import { generateBalancedPlates } from '../services/plateGenerator';
 
 export default function MealSection({
   mealKey,
@@ -10,30 +12,50 @@ export default function MealSection({
   unlockRequirement,
   loggedMeal,
   preferences,
+  menuData,
   onSavePreferences,
   onConfirmMeal,
   onSkipMeal,
   onUndoMeal,
   isLast = false,
 }) {
-  const [customCalories, setCustomCalories] = useState('500');
-  const [customDish, setCustomDish] = useState('');
+  const [selectedPlate, setSelectedPlate] = useState(null);
+  const [showAllDishes, setShowAllDishes] = useState(false);
 
   const isLocked = status === 'locked';
   const isCurrent = status === 'current';
   const isCompleted = status === 'completed';
   const isSkipped = status === 'skipped';
 
-  const handleConfirm = (e) => {
-    e?.preventDefault();
-    const cals = Number(customCalories) || 0;
+  // Find corresponding meal from parsed HFS menu XML
+  const currentMealData = useMemo(() => {
+    if (!menuData || !menuData.meals) return null;
+    return menuData.meals.find((m) => m.name.toLowerCase() === mealType.toLowerCase()) || null;
+  }, [menuData, mealType]);
+
+  // Dynamically generate 1 to 3 balanced plates based on XML data & user preferences
+  const generatedPlates = useMemo(() => {
+    if (!currentMealData) return [];
+    return generateBalancedPlates(currentMealData, preferences, menuData?.location || 'Wiley');
+  }, [currentMealData, preferences, menuData]);
+
+  const handleConfirm = () => {
+    if (!selectedPlate) return;
 
     onConfirmMeal({
       status: 'consumed',
       mealType,
       mealKey,
-      title: customDish.trim() || `${mealType} Meal`,
-      calories: cals,
+      id: selectedPlate.id,
+      title: selectedPlate.title,
+      diningHall: selectedPlate.location,
+      stationName: selectedPlate.stationName,
+      foodItems: selectedPlate.items.map((it) => it.name),
+      calories: selectedPlate.calories,
+      protein: selectedPlate.protein,
+      carbs: selectedPlate.carbs,
+      fat: selectedPlate.fat,
+      warningAllergens: selectedPlate.warningAllergens || [],
       timestamp: new Date().toISOString(),
     });
   };
@@ -44,6 +66,9 @@ export default function MealSection({
       mealType,
       mealKey,
       calories: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
       timestamp: new Date().toISOString(),
     });
   };
@@ -124,18 +149,39 @@ export default function MealSection({
           <div className="p-4 sm:p-5 rounded-xl border border-sage-border/60 bg-white shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <span className="text-xs font-mono text-plum uppercase tracking-wider mb-0.5 block font-medium">
-                  {mealType} Logged
-                </span>
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="text-xs font-mono text-plum uppercase tracking-wider font-medium">
+                    {loggedMeal.diningHall || 'Wiley'} · {mealType}
+                  </span>
+                  {loggedMeal.warningAllergens && loggedMeal.warningAllergens.length > 0 && (
+                    <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-1.5 rounded">
+                      Contains {loggedMeal.warningAllergens.join(', ')}
+                    </span>
+                  )}
+                </div>
+
                 <h4 className="font-serif text-lg font-medium text-stone-900">
                   {loggedMeal.title}
                 </h4>
 
-                <div className="mt-1 text-xs font-mono text-stone-600">
+                {loggedMeal.foodItems && loggedMeal.foodItems.length > 0 && (
+                  <p className="text-xs text-stone-600 mt-1">
+                    {loggedMeal.foodItems.join(' · ')}
+                  </p>
+                )}
+
+                <div className="mt-2 text-xs font-mono text-stone-600 tabular-nums space-x-2">
                   <span className="font-semibold text-stone-900">{loggedMeal.calories} kcal</span>
-                  <span className="text-stone-400 ml-2">
-                    at {new Date(loggedMeal.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
+                  {loggedMeal.protein > 0 && (
+                    <>
+                      <span className="text-stone-300">·</span>
+                      <span>{loggedMeal.protein}g protein</span>
+                      <span className="text-stone-300">·</span>
+                      <span>{loggedMeal.carbs}g carbs</span>
+                      <span className="text-stone-300">·</span>
+                      <span>{loggedMeal.fat}g fat</span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -178,70 +224,123 @@ export default function MealSection({
               />
             )}
 
-            {/* Empty State: Ready for live Purdue HFS data */}
-            <div className="p-5 sm:p-6 rounded-xl border border-stone-200 bg-white shadow-xs space-y-4">
-              <div className="border-b border-stone-150 pb-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase tracking-wider text-stone-500">
-                    Purdue Dining Court Menu
-                  </span>
-                  <span className="text-[11px] font-mono text-stone-400 bg-stone-100 px-2 py-0.5 rounded">
-                    Awaiting HFS Link
-                  </span>
-                </div>
-                <p className="text-xs text-stone-500 mt-1">
-                  Live menu items from Purdue dining courts will be fetched and displayed here in the next milestone.
+            {/* Generated Plates Header */}
+            <div className="flex items-baseline justify-between pt-1">
+              <div>
+                <span className="text-xs font-mono uppercase tracking-wider text-stone-500 block">
+                  Generated Options from {menuData?.location || 'Wiley'} Menu
+                </span>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Balanced plate recommendations matching your {preferences?.calorieTarget || 2000} kcal target and {preferences?.dietaryPreference || 'general'} diet.
                 </p>
               </div>
 
-              {/* Quick Log for testing before HFS is connected */}
-              <div className="pt-1">
-                <span className="text-xs font-medium text-stone-800 block mb-2">
-                  Log {mealType.toLowerCase()} or advance to next step:
-                </span>
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Meal description (optional)"
-                    value={customDish}
-                    onChange={(e) => setCustomDish(e.target.value)}
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-stone-300 text-xs text-stone-900 focus:outline-none focus:border-plum"
-                  />
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min="0"
-                      step="50"
-                      placeholder="Calories"
-                      value={customCalories}
-                      onChange={(e) => setCustomCalories(e.target.value)}
-                      className="w-24 px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-mono text-stone-900 focus:outline-none focus:border-plum"
-                    />
-                    <span className="text-xs font-mono text-stone-400">kcal</span>
-
-                    <button
-                      type="button"
-                      onClick={handleConfirm}
-                      className="px-4 py-1.5 text-xs font-medium text-white bg-plum hover:bg-plum-hover rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      I ate this meal
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Skip option */}
-              <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
-                <span className="text-stone-400">Not eating {mealType.toLowerCase()} today?</span>
+              {currentMealData && (
                 <button
                   type="button"
-                  onClick={handleSkip}
-                  className="text-stone-600 hover:text-stone-900 underline underline-offset-2 cursor-pointer font-medium"
+                  onClick={() => setShowAllDishes(!showAllDishes)}
+                  className="text-[11px] font-mono text-stone-500 hover:text-stone-800 underline cursor-pointer"
                 >
-                  Skip {mealType.toLowerCase()} today →
+                  {showAllDishes ? 'Hide station dishes' : 'Browse station dishes'}
                 </button>
+              )}
+            </div>
+
+            {/* Generated Balanced Plates Grid (1 to 3 options) */}
+            {generatedPlates.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {generatedPlates.map((plate) => (
+                  <MealPlateCard
+                    key={plate.id}
+                    plate={plate}
+                    isSelected={selectedPlate?.id === plate.id}
+                    onSelect={(p) => setSelectedPlate(p)}
+                  />
+                ))}
               </div>
+            ) : (
+              <div className="p-6 rounded-xl border border-stone-200 bg-white text-center text-xs text-stone-500">
+                No items in the menu match your exact combination of restrictions. You can skip {mealType.toLowerCase()} or adjust your filters above.
+              </div>
+            )}
+
+            {/* Optional Expandable: Browse All Raw Station Dishes */}
+            {showAllDishes && currentMealData && (
+              <div className="mt-3 p-4 rounded-xl border border-stone-200 bg-stone-50/70 space-y-3 animate-fade-in text-xs">
+                <div className="flex items-baseline justify-between border-b border-stone-200 pb-2">
+                  <span className="font-semibold text-stone-800">
+                    All Dishes at {menuData?.location || 'Wiley'} ({mealType})
+                  </span>
+                  <span className="text-[11px] font-mono text-stone-400">
+                    {currentMealData.hours?.startTime} – {currentMealData.hours?.endTime}
+                  </span>
+                </div>
+
+                <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+                  {currentMealData.stations.map((st, sIdx) => (
+                    <div key={sIdx}>
+                      <span className="font-mono text-[11px] text-stone-500 uppercase tracking-wider block mb-1">
+                        {st.name}
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {st.items.map((it) => {
+                          const flagged = (it.allergens || []).filter((a) =>
+                            (preferences?.allergies || []).map((x) => x.toLowerCase()).includes(a.toLowerCase())
+                          );
+                          const hasAllergen = flagged.length > 0;
+
+                          return (
+                            <div
+                              key={it.id}
+                              className={`p-2 rounded border bg-white flex items-center justify-between gap-2 ${
+                                hasAllergen ? 'border-amber-300 bg-amber-50/30' : 'border-stone-200'
+                              }`}
+                            >
+                              <div className="truncate">
+                                <span className="font-medium text-stone-800">{it.name}</span>
+                                {hasAllergen && (
+                                  <span className="ml-1.5 text-[10px] text-amber-800 font-semibold">
+                                    ⚠️ {flagged.join(', ')}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono text-[11px] text-stone-500 shrink-0">
+                                {it.calories} kcal
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Actions Bar */}
+            <div className="pt-3 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="text-xs text-stone-500 hover:text-stone-800 underline underline-offset-2 cursor-pointer"
+              >
+                Skip {mealType.toLowerCase()} today
+              </button>
+
+              <button
+                type="button"
+                disabled={!selectedPlate}
+                onClick={handleConfirm}
+                className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors ${
+                  selectedPlate
+                    ? 'bg-plum hover:bg-plum-hover text-white cursor-pointer'
+                    : 'bg-stone-200 text-stone-400 cursor-not-allowed'
+                }`}
+              >
+                {selectedPlate
+                  ? `I ate this meal (${selectedPlate.calories} kcal)`
+                  : 'Select a plate above to log'}
+              </button>
             </div>
           </div>
         )}
