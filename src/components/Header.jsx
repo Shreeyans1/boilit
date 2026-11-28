@@ -4,22 +4,33 @@ export default function Header({ menuLocation, menuDate } = {}) {
   const todayFriendly = formatFriendlyDate(getTodayDateString());
 
   return (
-    <header className="pt-2 pb-6 border-b border-stone-200 mb-6 sm:mb-8">
-      <div className="flex items-center justify-between text-xs font-mono text-stone-500 uppercase tracking-wider mb-2">
-        <span>Purdue University{menuLocation ? ` · ${menuLocation}` : ''}</span>
-        <span className="bg-cream/40 text-stone-700 border border-cream-border/60 px-2 py-0.5 rounded text-[11px] font-mono">
-          {menuDate ? `${menuDate}` : todayFriendly}
-        </span>
+    <header className="font-sans mb-7 sm:mb-9">
+
+      <div className="bg-[#ACCFA3] border border-[#91b587] rounded-lg px-5 py-5 sm:px-6">
+
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <span className="text-sm font-medium text-[#40583b]">
+            Purdue University
+            {menuLocation ? ` / ${menuLocation}` : ''}
+          </span>
+
+          <span className="bg-[#F0E9B6] text-[#40583b] border border-[#c9bf89] px-3 py-1 rounded text-xs -rotate-2">
+            {menuDate || todayFriendly}
+          </span>
+        </div>
+
+        <h1 className="text-5xl sm:text-6xl font-extrabold tracking-tight text-[#29483d]">
+          Boil<span className="text-[#744577]">It.</span>
+        </h1>
+
+        <p className="text-sm sm:text-base text-[#40583b] mt-3 max-w-xs">
+          A little less guessing, a little better eating.
+        </p>
+
+        <div className="w-16 h-1 bg-[#744577] rounded-sm mt-4 -rotate-2" />
+
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-4">
-        <h1 className="font-serif text-3xl sm:text-4xl text-stone-900 font-normal tracking-tight">
-          Boil<span className="text-plum italic">It</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-stone-600 font-normal">
-          Plan daily campus meals to hit your calorie target.
-        </p>
-      </div>
     </header>
   );
 }

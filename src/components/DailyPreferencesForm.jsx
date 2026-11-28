@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   DIETARY_PREFERENCES,
   FOOD_ALLERGIES,
-  DINING_HALLS,
   CALORIE_PRESETS,
 } from '../constants/boilitData';
 
@@ -16,7 +15,6 @@ export default function DailyPreferencesForm({
     calorieTarget: preferences?.calorieTarget ? String(preferences.calorieTarget) : '2000',
     dietaryPreference: preferences?.dietaryPreference || 'No preference',
     allergies: preferences?.allergies ? [...preferences.allergies] : [],
-    preferredDiningHalls: preferences?.preferredDiningHalls ? [...preferences.preferredDiningHalls] : [],
   });
 
   const [errors, setErrors] = useState({});
@@ -72,18 +70,6 @@ export default function DailyPreferencesForm({
     setFormData((prev) => ({ ...prev, allergies: [] }));
   };
 
-  const handleDiningHallToggle = (id) => {
-    setFormData((prev) => {
-      const exists = prev.preferredDiningHalls.includes(id);
-      return {
-        ...prev,
-        preferredDiningHalls: exists
-          ? prev.preferredDiningHalls.filter((h) => h !== id)
-          : [...prev.preferredDiningHalls, id],
-      };
-    });
-  };
-
   const handleSave = (e) => {
     e.preventDefault();
     if (!validate()) return;
@@ -92,10 +78,8 @@ export default function DailyPreferencesForm({
       calorieTarget: Number(formData.calorieTarget),
       dietaryPreference: formData.dietaryPreference,
       allergies: [...formData.allergies],
-      preferredDiningHalls: [...formData.preferredDiningHalls],
     };
 
-    console.log('BoilIt Daily Preferences Saved:', sanitized);
     onSavePreferences(sanitized);
     setIsEditing(false);
   };
@@ -103,15 +87,15 @@ export default function DailyPreferencesForm({
   // Collapsed: Warm cream summary row
   if (!isEditing) {
     return (
-      <div className="py-3 px-4 mb-5 rounded-lg bg-cream-tint border border-cream-border/70 text-xs">
+      <div className="py-3 px-4 mb-3 rounded-md bg-[#F0E9B6] border border-[#744577]/30 text-sm font-sans">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-stone-700">
-            <span className="font-mono text-white bg-plum text-[10px] tracking-wider px-2 py-0.5 rounded">
+            <span className="font-semibold text-white bg-[#744577] text-xs px-2 py-1 rounded-sm">
               Profile
             </span>
             <span className="text-stone-300 hidden sm:inline">|</span>
             <span>
-              <strong className="font-semibold text-plum font-mono">
+              <strong className="font-semibold text-[#744577] tabular-nums">
                 {formData.calorieTarget} kcal
               </strong>{' '}
               target
@@ -121,21 +105,15 @@ export default function DailyPreferencesForm({
             <span className="text-stone-300 hidden sm:inline">·</span>
             <span className="text-stone-600">
               {formData.allergies.length === 0
-                ? 'No allergies'
+                ? 'No allergies selected'
                 : `${formData.allergies.length} excluded`}
-            </span>
-            <span className="text-stone-300 hidden sm:inline">·</span>
-            <span className="text-stone-600">
-              {formData.preferredDiningHalls.length === 0
-                ? 'All dining courts'
-                : formData.preferredDiningHalls.join(', ')}
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className="self-start sm:self-center font-medium text-plum hover:text-plum-hover underline underline-offset-2 cursor-pointer"
+            className="self-start sm:self-center font-medium text-[#744577] hover:text-[#603763] underline underline-offset-2 cursor-pointer"
           >
             Edit
           </button>
@@ -144,16 +122,16 @@ export default function DailyPreferencesForm({
     );
   }
 
-  // Expanded Form
+  // Expanded Form: Open, intentional layout
   return (
-    <div className="mb-5 p-5 rounded-xl border border-stone-200 bg-white shadow-xs">
-      <div className="flex items-baseline justify-between border-b border-stone-150 pb-3 mb-5">
+    <div className="mb-3 p-4 sm:p-6 rounded-lg border border-[#744577]/30 bg-[#fffdf5] font-sans">
+      <div className="flex items-start justify-between gap-3 border-b border-[#744577]/20 pb-4 mb-5">
         <div>
-          <h3 className="text-sm font-semibold text-stone-900 tracking-tight">
-            Daily target &amp; dietary restrictions
+          <h3 className="text-xl font-bold text-[#744577] tracking-tight">
+            Your food goals
           </h3>
           <p className="text-xs text-stone-500 mt-0.5">
-            Configured once at breakfast; carried over to lunch and dinner automatically.
+            Set these once for the whole day.
           </p>
         </div>
         {initialCollapsed && (
@@ -167,17 +145,17 @@ export default function DailyPreferencesForm({
         )}
       </div>
 
-      <form onSubmit={handleSave} className="space-y-5">
+      <form onSubmit={handleSave} className="space-y-6">
         {/* 1. Daily Calorie Target */}
         <div>
           <div className="flex items-baseline justify-between mb-1.5">
             <label
               htmlFor="dailyCalorieTarget"
-              className="text-xs font-medium text-stone-700"
+              className="text-sm font-semibold text-stone-800"
             >
               Daily calorie target
             </label>
-            <span className="text-[11px] font-mono text-stone-400">kcal / day</span>
+            <span className="text-xs text-stone-600">kcal / day</span>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -190,25 +168,25 @@ export default function DailyPreferencesForm({
               value={formData.calorieTarget}
               onChange={handleCalorieChange}
               aria-invalid={errors.calorieTarget ? 'true' : 'false'}
-              className={`w-full sm:w-48 px-3 py-1.5 rounded-lg border text-sm font-mono text-stone-900 focus:outline-none focus:ring-1 focus:ring-plum transition-all ${
+              className={`w-full sm:w-40 px-3 py-2 rounded-md border text-lg font-semibold tabular-nums text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#744577] transition-colors ${
                 errors.calorieTarget
                   ? 'border-red-400 bg-red-50/20'
-                  : 'border-stone-300 focus:border-plum'
+                  : 'border-stone-300 focus:border-[#744577]'
               }`}
             />
 
             {/* Presets */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] text-stone-400 hidden sm:inline mr-1">Presets:</span>
               {CALORIE_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => handlePresetClick(preset)}
-                  className={`text-xs px-2.5 py-1 rounded-md border font-mono transition-colors cursor-pointer ${
+                  className={`text-sm px-3 py-1.5 rounded-md border tabular-nums transition-colors cursor-pointer ${
                     formData.calorieTarget === String(preset)
-                      ? 'bg-cream text-stone-900 border-cream-border font-medium'
-                      : 'bg-white hover:bg-cream-tint text-stone-600 border-stone-200'
+                      ? 'bg-[#F0E9B6] text-stone-900 border-[#744577] font-semibold'
+                      : 'bg-white hover:bg-[#F0E9B6]/50 text-stone-700 border-stone-300'
                   }`}
                 >
                   {preset}
@@ -224,10 +202,10 @@ export default function DailyPreferencesForm({
 
         {/* 2. Dietary Preference */}
         <div>
-          <label className="text-xs font-medium text-stone-700 block mb-1.5">
+          <label className="text-sm font-semibold text-stone-800 block mb-1.5">
             Dietary preference
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="flex flex-wrap gap-2">
             {DIETARY_PREFERENCES.map((diet) => {
               const isSelected = formData.dietaryPreference === diet.id;
               return (
@@ -235,14 +213,15 @@ export default function DailyPreferencesForm({
                   key={diet.id}
                   type="button"
                   onClick={() => handleDietSelect(diet.id)}
-                  className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
+                  aria-pressed={isSelected}
+                  className={`px-3 py-2 rounded-md border text-left transition-colors cursor-pointer grow sm:grow-0 ${
                     isSelected
-                      ? 'border-plum bg-plum-tint text-stone-900'
-                      : 'border-stone-200 bg-stone-50/50 hover:border-stone-300 text-stone-700'
+                      ? 'border-[#744577] bg-[#ACCFA3] text-stone-900'
+                      : 'border-stone-300 bg-white hover:bg-[#ACCFA3]/30 text-stone-700'
                   }`}
                 >
-                  <div className="text-xs font-medium">{diet.label}</div>
-                  <div className="text-[11px] text-stone-500 mt-0.5">{diet.description}</div>
+                  <div className="text-sm font-medium">{diet.label}</div>
+                  <div className="text-xs text-stone-700 mt-0.5">{diet.description}</div>
                 </button>
               );
             })}
@@ -252,21 +231,21 @@ export default function DailyPreferencesForm({
         {/* 3. Food Allergies */}
         <div>
           <div className="flex items-baseline justify-between mb-1.5">
-            <label className="text-xs font-medium text-stone-700">
+            <label className="text-sm font-semibold text-stone-800">
               Food allergies &amp; restrictions
             </label>
             {formData.allergies.length > 0 && (
               <button
                 type="button"
                 onClick={handleClearAllergies}
-                className="text-[11px] text-stone-500 hover:text-stone-800 cursor-pointer"
+                className="text-[11px] text-stone-500 hover:text-stone-800"
               >
-                Clear all ({formData.allergies.length})
+                Clear all
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {FOOD_ALLERGIES.map((allergy) => {
               const isChecked = formData.allergies.includes(allergy.id);
               return (
@@ -274,10 +253,11 @@ export default function DailyPreferencesForm({
                   key={allergy.id}
                   type="button"
                   onClick={() => handleAllergyToggle(allergy.id)}
-                  className={`px-2 py-1.5 rounded-md border text-xs text-center transition-colors cursor-pointer ${
+                  aria-pressed={isChecked}
+                  className={`px-3 py-1.5 rounded-md border text-sm text-center transition-colors cursor-pointer ${
                     isChecked
-                      ? 'border-mint bg-mint-tint text-stone-900 font-medium'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
+                      ? 'border-[#37695b] bg-[#84C5B1] text-stone-900 font-semibold'
+                      : 'border-stone-300 bg-white text-stone-700 hover:border-[#744577]'
                   }`}
                 >
                   {allergy.label}
@@ -287,49 +267,11 @@ export default function DailyPreferencesForm({
           </div>
         </div>
 
-        {/* 4. Preferred Dining Courts */}
-        <div>
-          <div className="flex items-baseline justify-between mb-1.5">
-            <label className="text-xs font-medium text-stone-700">
-              Preferred dining courts <span className="text-stone-400 font-normal">(optional)</span>
-            </label>
-            {formData.preferredDiningHalls.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setFormData((prev) => ({ ...prev, preferredDiningHalls: [] }))}
-                className="text-[11px] text-stone-500 hover:text-stone-800 cursor-pointer"
-              >
-                Select all
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-            {DINING_HALLS.map((hall) => {
-              const isChecked = formData.preferredDiningHalls.includes(hall.id);
-              return (
-                <button
-                  key={hall.id}
-                  type="button"
-                  onClick={() => handleDiningHallToggle(hall.id)}
-                  className={`px-2.5 py-1.5 rounded-md border text-xs text-center transition-colors cursor-pointer ${
-                    isChecked
-                      ? 'border-plum bg-plum text-white font-medium'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300'
-                  }`}
-                >
-                  {hall.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Save button */}
-        <div className="pt-2 flex items-center justify-end">
+        <div className="pt-4 border-t border-[#744577]/20 flex items-center justify-start">
           <button
             type="submit"
-            className="px-4 py-2 text-xs font-medium text-white bg-plum hover:bg-plum-hover rounded-lg transition-colors cursor-pointer"
+            className="px-5 py-2.5 text-sm font-semibold text-white bg-[#744577] hover:bg-[#603763] rounded-md transition-colors cursor-pointer"
           >
             Save preferences
           </button>

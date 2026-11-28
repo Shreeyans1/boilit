@@ -18,43 +18,64 @@ function App() {
   const todayStr = useMemo(() => getTodayDateString(), []);
 
   // 1. User Preferences State (persisted across sessions)
-  const [preferences, setPreferences] = useState(() => {
-    return loadUserPreferences() || INITIAL_PREFERENCES_STATE;
-  });
+  const [preferences, setPreferences] = useState(
+    INITIAL_PREFERENCES_STATE
+  );
 
   // 2. Daily Journey State (date-keyed in localStorage)
-  const [journey, setJourney] = useState(() => {
-    return loadDailyJourney(todayStr);
+  const [journey, setJourney] = useState({
+    date: todayStr,
+    meals: {
+      breakfast: null,
+      lunch: null,
+      dinner: null
+    }
   });
 
   // 3. HFS Menu Data State (dynamically parsed from XML)
+  const [selectedHall, setSelectedHall] = useState('Wiley');
+  const [selectedDate, setSelectedDate] = useState(() => getTodayDateString());
   const [menuData, setMenuData] = useState(null);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState(null);
 
-  // Load and parse Purdue HFS Menu XML on mount
+  // Load and parse live Purdue HFS Menu XML
   useEffect(() => {
+    let isCancelled = false;
+
     async function loadMenu() {
       try {
         setMenuLoading(true);
-        // Generic: loads local XML file now, easily swapped for live HFS link later
-        const parsed = await fetchAndParseHfsMenu('/data/wiley-menu.xml');
-        setMenuData(parsed);
+        setMenuError(null);
+        setMenuData(null);
+        // Connects to Purdue HFS API: https://api.hfs.purdue.edu/menus/v2/locations/{hall}/{date}
+        const parsed = await fetchAndParseHfsMenu(selectedHall, selectedDate);
+        if (!isCancelled) {
+          setMenuData(parsed);
+        }
       } catch (err) {
-        console.error('Failed to load Purdue HFS menu:', err);
-        setMenuError(err.message);
+        if (!isCancelled) {
+          console.error('Failed to load Purdue HFS menu:', err);
+          setMenuError(err.message);
+        }
       } finally {
-        setMenuLoading(false);
+        if (!isCancelled) {
+          setMenuLoading(false);
+        }
       }
     }
 
     loadMenu();
-  }, []);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedHall, selectedDate]);
 
   // Save journey whenever it changes
-  useEffect(() => {
-    saveDailyJourney(todayStr, journey);
-  }, [journey, todayStr]);
+  // useEffect(() => {
+  //   saveDailyJourney(todayStr, journey);
+  // }, [journey, todayStr]);
 
   // Subtle smooth scroll helper
   const scrollToSection = useCallback((sectionKey) => {
@@ -69,7 +90,6 @@ function App() {
   // Handler: Update and persist user preferences
   const handleSavePreferences = (newPrefs) => {
     setPreferences(newPrefs);
-    saveUserPreferences(newPrefs);
   };
 
   // Determine the status of each meal in the journey
@@ -171,8 +191,15 @@ function App() {
 
   // Handler: Reset today's journey
   const handleRestartJourney = () => {
-    clearDailyJourney(todayStr);
-    setJourney(loadDailyJourney(todayStr));
+    setJourney({
+      date: todayStr,
+      meals: {
+        breakfast: null,
+        lunch: null,
+        dinner: null
+      }
+    });
+
     scrollToSection('breakfast');
   };
 
@@ -194,10 +221,57 @@ function App() {
   }, [journey.meals]);
 
   return (
-    <div className="min-h-screen bg-[#FBFBFA] text-stone-900 py-6 sm:py-10 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-[#edf4e9] text-stone-900 font-sans py-3 px-3 sm:px-4">
+      <div className="max-w-3xl mx-auto">
         {/* Header */}
-        <Header menuLocation={menuData?.location} menuDate={menuData?.date} />
+        <Header menuLocation={menuData?.location || selectedHall} menuDate={menuData?.date || selectedDate} />
+
+        {/* Live Dining Court & Date Selector */}
+        <div className="mb-3 pb-3 border-b border-[#91b587] space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm text-stone-700">
+            <span className="text-lg font-bold text-[#744577]">Pick a dining court</span>
+            <div className="flex items-center gap-2">
+              <span>Date:</span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedDate(e.target.value);
+                }}
+                className="text-sm text-stone-800 bg-[#f5faf2] border border-[#744577]/40 rounded-sm px-2 py-1 focus:ring-2 focus:ring-[#744577] outline-none cursor-pointer"
+              />
+              {selectedDate !== todayStr && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(todayStr)}
+                  className="text-[#744577] underline font-medium text-sm cursor-pointer"
+                >
+                  Today
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
+            {['Wiley', 'Earhart', 'Ford', 'Hillenbrand', 'Windsor'].map((hall) => {
+              const isSelected = selectedHall.toLowerCase() === hall.toLowerCase();
+              return (
+                <button
+                  key={hall}
+                  type="button"
+                  onClick={() => setSelectedHall(hall)}
+                  aria-pressed={isSelected}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-sm border transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#744577] ${
+                    isSelected
+                      ? 'bg-[#744577] border-[#744577] text-white font-semibold'
+                      : 'bg-[#f5faf2] border-[#744577]/30 text-stone-700 hover:bg-[#ACCFA3]'
+                  }`}
+                >
+                  {hall}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Stepper & Calorie Status */}
         <TimelineStepper
@@ -210,14 +284,16 @@ function App() {
 
         {/* Menu Loading or Error Notice */}
         {menuLoading && (
-          <div className="p-4 rounded-xl border border-stone-200 bg-white text-xs text-stone-500 mb-6 font-mono">
-            Loading Purdue HFS menu data...
+          <div className="p-2 rounded-sm border-l-4 border-[#84C5B1] bg-[#84C5B1]/45 text-sm text-stone-700 mb-3 flex items-center justify-between">
+            <span>Connecting to Purdue HFS ({selectedHall})...</span>
+            <span className="inline-block animate-pulse text-[#744577]">●</span>
           </div>
         )}
 
         {menuError && (
-          <div className="p-4 rounded-xl border border-red-200 bg-red-50/50 text-xs text-red-700 mb-6">
-            Could not parse menu data: {menuError}
+          <div className="p-2 rounded-sm border-l-4 border-[#744577] bg-[#F0E9B6] text-sm text-stone-800 mb-3">
+            <span className="font-semibold block mb-0.5">Could not load live menu for {selectedHall}:</span>
+            <span>{menuError}</span>
           </div>
         )}
 
@@ -292,9 +368,9 @@ function App() {
         </main>
 
         {/* Footer */}
-        <footer className="mt-12 pt-6 border-t border-stone-200 text-xs text-stone-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+        <footer className="mt-4 pt-2 border-t border-[#52764b]/40 text-sm text-stone-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <span>BoilIt · Purdue University CS 19300</span>
-          <span className="font-mono text-stone-400">
+          <span className="text-stone-600">
             {menuData ? `${menuData.location} Dining Court Data (${menuData.date})` : 'Purdue HFS Feed'}
           </span>
         </footer>
