@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import Notification from './components/Notification';
 import Header from './components/Header';
 import TimelineStepper from './components/TimelineStepper';
 import MealSection from './components/MealSection';
@@ -16,6 +17,18 @@ import {
 
 function App() {
   const todayStr = useMemo(() => getTodayDateString(), []);
+
+  const [notification, setNotification] = useState(null);
+
+  const notify = (title, message, type = 'success') => {
+    setNotification({ title, message, type });
+  };
+
+  useEffect(() => {
+    if (!notification) return;
+    const timer = setTimeout(() => setNotification(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notification]);
 
   // 1. User Preferences State (persisted across sessions)
   const [preferences, setPreferences] = useState(
@@ -90,6 +103,7 @@ function App() {
   // Handler: Update and persist user preferences
   const handleSavePreferences = (newPrefs) => {
     setPreferences(newPrefs);
+    notify("Preferences updated", "Your meal suggestions have been refreshed.");
   };
 
   // Determine the status of each meal in the journey
@@ -120,6 +134,18 @@ function App() {
   // Handler: Confirm a meal
   const handleConfirmMeal = (mealPayload) => {
     const { mealKey } = mealPayload;
+    const previousCalories = Object.values(journey.meals)
+      .filter(meal => meal?.status === 'consumed')
+      .reduce((sum, meal) => sum + (meal.calories || 0), 0);
+    const nextCalories = previousCalories - (journey.meals[mealKey]?.calories || 0) + mealPayload.calories;
+    const goal = Number(preferences?.calorieTarget) || 2000;
+    const reachedGoal = previousCalories < goal && nextCalories >= goal;
+    const message = [
+      `${mealPayload.calories} kcal logged.`,
+      reachedGoal ? 'Daily calorie target reached.' : '',
+      mealKey === 'dinner' ? 'Your daily summary is ready.' : '',
+    ].filter(Boolean).join(' ');
+    notify(`${mealPayload.mealType} logged!`, message);
 
     setJourney((prev) => {
       const updatedMeals = {
@@ -145,6 +171,8 @@ function App() {
   // Handler: Skip a meal
   const handleSkipMeal = (skipPayload) => {
     const { mealKey } = skipPayload;
+    notify(`${skipPayload.mealType} skipped`, mealKey === 'dinner'
+      ? 'Your daily summary is ready.' : 'No calories recorded for this meal.', 'info');
 
     setJourney((prev) => {
       const updatedMeals = {
@@ -186,6 +214,7 @@ function App() {
       };
     });
 
+    notify("Meal reopened", "You can choose a different plate.", "info");
     scrollToSection(mealKey);
   };
 
@@ -200,6 +229,7 @@ function App() {
       }
     });
 
+    notify('Day restarted', 'Your meal log has been cleared.', 'info');
     scrollToSection('breakfast');
   };
 
@@ -222,6 +252,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#edf4e9] text-stone-900 font-sans py-3 px-3 sm:px-4">
+      <Notification notification={notification} onClose={() => setNotification(null)} />
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <Header menuLocation={menuData?.location || selectedHall} menuDate={menuData?.date || selectedDate} />
