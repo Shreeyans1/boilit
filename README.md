@@ -79,7 +79,7 @@ Some features I would like to work on in the future are:
 
 ## Video walkthrough
 
-[Watch the BoilIt project walkthrough](YOUR_YOUTUBE_LINK)
+[Watch the BoilIt project walkthrough](https://youtu.be/CTw3sCAQUlA)
 
 ## Author
 
