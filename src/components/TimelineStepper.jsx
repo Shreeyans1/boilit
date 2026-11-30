@@ -1,4 +1,3 @@
-
 export default function TimelineStepper({
   steps,
   journey,
@@ -41,7 +40,6 @@ export default function TimelineStepper({
       className="sticky top-0 z-20 -mx-4 sm:mx-0 px-4 py-3 mb-8 bg-[#ACCFA3] border border-[#91b587] sm:rounded-md font-sans"
     >
 
-      {/* Meal navigation */}
       <div className="flex flex-wrap items-center gap-2">
         {steps.map((step, idx) => {
           const status = getStepStatus(step.id);
@@ -91,7 +89,6 @@ export default function TimelineStepper({
         })}
       </div>
 
-      {/* Daily calorie tracker */}
       <div className="mt-3 pt-3 border-t border-[#91b587]">
 
         <div className="flex items-center justify-between gap-3 mb-2">

@@ -1,4 +1,3 @@
-
 export default function DailySummarySection({
   isUnlocked,
   journey,
@@ -23,7 +22,6 @@ export default function DailySummarySection({
   return (
     <div id="section-summary" className="relative pl-7 sm:pl-10 pb-8 font-sans">
 
-      {/* Timeline indicator */}
       <div
         className={`absolute left-0 top-1 w-[23px] h-[23px] sm:w-[27px] sm:h-[27px] rounded-full flex items-center justify-center text-sm ${
           isUnlocked
@@ -36,7 +34,6 @@ export default function DailySummarySection({
 
       <section>
 
-        {/* Heading */}
         <div className="mb-4">
           <div className="flex items-center gap-3">
             <h3 className="font-sans text-2xl font-bold text-[#744577]">
@@ -57,7 +54,6 @@ export default function DailySummarySection({
           </p>
         </div>
 
-        {/* Locked state */}
         {!isUnlocked && (
           <div className="p-5 rounded-md border border-dashed border-[#ACCFA3] bg-[#e4efdf]">
             <p className="text-sm font-medium text-[#40583b]">
@@ -70,11 +66,9 @@ export default function DailySummarySection({
           </div>
         )}
 
-        {/* Daily summary */}
         {isUnlocked && (
           <div className="p-5 sm:p-6 rounded-lg border border-[#91b587] bg-[#dcebd5] space-y-6">
 
-            {/* Calorie intake */}
             <div>
               <p className="text-sm font-medium text-[#40583b] mb-2">
                 Calories today
@@ -112,7 +106,6 @@ export default function DailySummarySection({
               </div>
             </div>
 
-            {/* Macronutrients */}
             <div>
               <h4 className="text-sm font-semibold text-[#40583b] mb-3">
                 Your macros
@@ -150,7 +143,6 @@ export default function DailySummarySection({
               </div>
             </div>
 
-            {/* Meal recap */}
             <div className="border-t border-[#91b587] pt-4">
               <h4 className="text-lg font-semibold text-[#744577] mb-2">
                 What you ate
@@ -199,7 +191,6 @@ export default function DailySummarySection({
               </div>
             </div>
 
-            {/* Reset button */}
             <div className="pt-4 border-t border-[#91b587] flex flex-wrap items-center justify-between gap-3">
               <span className="text-sm text-[#40583b]">
                 That's it for today!

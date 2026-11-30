@@ -1,21 +1,13 @@
 import { getNutritionForItem } from '../constants/nutritionDatabase.js';
 import { getTodayDateString } from '../utils/storage.js';
 
-/**
- * Builds the Purdue HFS API URL for a given dining hall and date.
- * Example: https://api.hfs.purdue.edu/menus/v2/locations/Wiley/2026-11-24
- *
- * Supported dining halls: "wiley", "hillenbrand", "ford", "windsor", "earhart"
- */
 export function buildHfsMenuUrl(diningHall = 'Wiley', dateStr) {
-  // Purdue HFS API requires capitalized dining hall names (e.g. "Wiley", not "wiley")
   const trimmed = diningHall?.trim() || 'Wiley';
   const formattedHall = trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 
-  // Use the provided date or default to today (YYYY-MM-DD)
   const targetDate = dateStr || getTodayDateString();
 
-  // In local browser dev with Vite proxy, use /purdue-api to bypass browser CORS restrictions
+  // Using Vite proxy to avoid CORS issues locally
   const isBrowser = typeof window !== 'undefined';
   const isLocalhost =
     isBrowser &&
@@ -28,10 +20,6 @@ export function buildHfsMenuUrl(diningHall = 'Wiley', dateStr) {
   return `https://api.hfs.purdue.edu/menus/v2/locations/${formattedHall}/${targetDate}`;
 }
 
-/**
- * Parses the JSON response from the Purdue HFS API into a simple menu object.
- * The API returns JSON by default (no Accept header needed).
- */
 export function parseHfsMenuJson(jsonData) {
   if (!jsonData || typeof jsonData !== 'object') {
     throw new Error('Invalid menu data from Purdue HFS API');
@@ -42,7 +30,6 @@ export function parseHfsMenuJson(jsonData) {
 
   const meals = [];
 
-  // Loop through each meal (Breakfast, Lunch, Dinner)
   const mealList = jsonData.Meals || [];
   for (let i = 0; i < mealList.length; i++) {
     const mealObj = mealList[i];
@@ -54,7 +41,6 @@ export function parseHfsMenuJson(jsonData) {
 
     const stations = [];
 
-    // Loop through each station (e.g. La Fonda, Classic Flavors, Chopstix)
     const stationList = mealObj.Stations || [];
     for (let j = 0; j < stationList.length; j++) {
       const stationObj = stationList[j];
@@ -62,7 +48,6 @@ export function parseHfsMenuJson(jsonData) {
 
       const items = [];
 
-      // Loop through each food item at the station
       const itemList = stationObj.Items || [];
       for (let k = 0; k < itemList.length; k++) {
         const itemObj = itemList[k];
@@ -70,7 +55,6 @@ export function parseHfsMenuJson(jsonData) {
         const name = itemObj.Name || '';
         const isVegetarian = itemObj.IsVegetarian === true;
 
-        // Check allergens (each allergen has a Name and a Value of true/false)
         const allergenList = itemObj.Allergens || [];
         const allergens = [];
         let isVegan = false;
@@ -85,7 +69,6 @@ export function parseHfsMenuJson(jsonData) {
           }
         }
 
-        // Look up estimated nutrition for this item
         const nutrition = getNutritionForItem(name);
 
         items.push({
@@ -99,7 +82,6 @@ export function parseHfsMenuJson(jsonData) {
         });
       }
 
-      // Only include stations that have food items
       if (items.length > 0) {
         stations.push({ name: stationName, items });
       }
@@ -117,12 +99,6 @@ export function parseHfsMenuJson(jsonData) {
   return { location, date, meals };
 }
 
-/**
- * Fetches and parses the live Purdue HFS menu for a given dining hall and date.
- *
- * Usage: fetchAndParseHfsMenu('Wiley', '2026-11-24')
- */
-
 export async function fetchAndParseHfsMenu(
   diningHall = 'Wiley',
   dateStr
@@ -139,6 +115,7 @@ export async function fetchAndParseHfsMenu(
 
   const text = await response.text();
 
+  // Handle both XML and JSON responses
   const menu = text.trim().startsWith('<')
     ? parseLocalXmlFallback(text)
     : parseHfsMenuJson(JSON.parse(text));
@@ -153,11 +130,6 @@ export async function fetchAndParseHfsMenu(
   };
 }
 
-
-/**
- * Fallback XML parser used only for local backup files (/data/*.xml).
- * Only called if the live HFS API is unreachable.
- */
 function parseLocalXmlFallback(xmlString) {
   if (!xmlString || typeof xmlString !== 'string') {
     throw new Error('Invalid XML fallback data');
@@ -165,13 +137,11 @@ function parseLocalXmlFallback(xmlString) {
 
   let cleanXml = xmlString.trim();
 
-  // Strip browser preview text if present
   const firstTagIndex = cleanXml.indexOf('<');
   if (firstTagIndex > 0) {
     cleanXml = cleanXml.substring(firstTagIndex);
   }
 
-  // Sanitize unescaped ampersands
   const sanitizedXml = cleanXml.replace(/&(?!(?:amp|lt|gt|quot|apos);)/g, '&amp;');
 
   const parser = new DOMParser();

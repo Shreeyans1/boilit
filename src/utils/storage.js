@@ -1,15 +1,6 @@
-/**
- * BoilIt LocalStorage Management
- * 
- * Persists user form preferences and daily journey progress across sessions for CS 19300.
- */
-
 const PREFERENCES_KEY = 'boilit_user_preferences';
 const JOURNEY_KEY_PREFIX = 'boilit_journey_';
 
-/**
- * Returns today's local date string formatted as YYYY-MM-DD
- */
 export function getTodayDateString() {
   const now = new Date();
   const year = now.getFullYear();
@@ -18,9 +9,6 @@ export function getTodayDateString() {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Formats date into a user-friendly display (e.g., "Thursday, Nov 19")
- */
 export function formatFriendlyDate(dateStr) {
   try {
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -35,9 +23,6 @@ export function formatFriendlyDate(dateStr) {
   }
 }
 
-/**
- * Loads saved user preferences or returns default fallbacks
- */
 export function loadUserPreferences() {
   try {
     const raw = localStorage.getItem(PREFERENCES_KEY);
@@ -49,9 +34,6 @@ export function loadUserPreferences() {
   }
 }
 
-/**
- * Saves user preferences to localStorage
- */
 export function saveUserPreferences(preferences) {
   try {
     localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
@@ -60,14 +42,11 @@ export function saveUserPreferences(preferences) {
   }
 }
 
-/**
- * Initial empty daily journey structure
- */
 export function createInitialJourney(dateStr = getTodayDateString()) {
   return {
     date: dateStr,
     meals: {
-      breakfast: null, // null | { status: 'consumed'|'skipped', calories: number, diningHall?: string, title?: string, ... }
+      breakfast: null,
       lunch: null,
       dinner: null,
     },
@@ -75,9 +54,6 @@ export function createInitialJourney(dateStr = getTodayDateString()) {
   };
 }
 
-/**
- * Loads the journey progress for a specific date
- */
 export function loadDailyJourney(dateStr = getTodayDateString()) {
   try {
     const raw = localStorage.getItem(`${JOURNEY_KEY_PREFIX}${dateStr}`);
@@ -94,9 +70,6 @@ export function loadDailyJourney(dateStr = getTodayDateString()) {
   }
 }
 
-/**
- * Saves the daily journey progress
- */
 export function saveDailyJourney(dateStr, journeyData) {
   try {
     const dataToSave = {
@@ -110,9 +83,6 @@ export function saveDailyJourney(dateStr, journeyData) {
   }
 }
 
-/**
- * Clears today's journey
- */
 export function clearDailyJourney(dateStr = getTodayDateString()) {
   try {
     localStorage.removeItem(`${JOURNEY_KEY_PREFIX}${dateStr}`);

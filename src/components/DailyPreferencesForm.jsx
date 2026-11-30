@@ -84,7 +84,6 @@ export default function DailyPreferencesForm({
     setIsEditing(false);
   };
 
-  // Collapsed: Warm cream summary row
   if (!isEditing) {
     return (
       <div className="py-3 px-4 mb-3 rounded-md bg-[#F0E9B6] border border-[#744577]/30 text-sm font-sans">
@@ -122,7 +121,6 @@ export default function DailyPreferencesForm({
     );
   }
 
-  // Expanded Form: Open, intentional layout
   return (
     <div className="mb-3 p-4 sm:p-6 rounded-lg border border-[#744577]/30 bg-[#fffdf5] font-sans">
       <div className="flex items-start justify-between gap-3 border-b border-[#744577]/20 pb-4 mb-5">
@@ -146,7 +144,6 @@ export default function DailyPreferencesForm({
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* 1. Daily Calorie Target */}
         <div>
           <div className="flex items-baseline justify-between mb-1.5">
             <label
@@ -175,7 +172,6 @@ export default function DailyPreferencesForm({
               }`}
             />
 
-            {/* Presets */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] text-stone-400 hidden sm:inline mr-1">Presets:</span>
               {CALORIE_PRESETS.map((preset) => (
@@ -200,7 +196,6 @@ export default function DailyPreferencesForm({
           )}
         </div>
 
-        {/* 2. Dietary Preference */}
         <div>
           <label className="text-sm font-semibold text-stone-800 block mb-1.5">
             Dietary preference
@@ -228,7 +223,6 @@ export default function DailyPreferencesForm({
           </div>
         </div>
 
-        {/* 3. Food Allergies */}
         <div>
           <div className="flex items-baseline justify-between mb-1.5">
             <label className="text-sm font-semibold text-stone-800">
@@ -267,7 +261,6 @@ export default function DailyPreferencesForm({
           </div>
         </div>
 
-        {/* Save button */}
         <div className="pt-4 border-t border-[#744577]/20 flex items-center justify-start">
           <button
             type="submit"

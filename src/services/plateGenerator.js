@@ -1,11 +1,3 @@
-/**
- * Simple Meal Suggestion Generator for BoilIt (CS 19300)
- * 
- * Takes the menu for a meal (Breakfast, Lunch, or Dinner) and the user's
- * preferences (calories, diet, allergies), and creates 2-3 simple meal suggestions.
- */
-
-// Helper to check if an item contains any of the user's allergies
 export function getFlaggedAllergens(itemAllergens = [], userAllergies = []) {
   if (!userAllergies || userAllergies.length === 0) return [];
   const userLower = userAllergies.map((a) => a.toLowerCase());
@@ -14,7 +6,6 @@ export function getFlaggedAllergens(itemAllergens = [], userAllergies = []) {
   );
 }
 
-// Helper to check if an item matches the user's diet
 function matchesDiet(item, dietaryPreference) {
   if (dietaryPreference === 'Vegan') {
     return item.isVegan === true;
@@ -22,12 +13,9 @@ function matchesDiet(item, dietaryPreference) {
   if (dietaryPreference === 'Vegetarian') {
     return item.isVegetarian === true || item.isVegan === true;
   }
-  return true; // "No preference" allows all items
+  return true;
 }
 
-/**
- * Generates 1 to 3 balanced plates from the dining court menu
- */
 export function generateBalancedPlates(mealData, preferences, locationName = 'Wiley') {
   if (!mealData || !mealData.stations) return [];
 
@@ -35,8 +23,7 @@ export function generateBalancedPlates(mealData, preferences, locationName = 'Wi
   const dietaryPreference = preferences?.dietaryPreference || 'No preference';
   const userAllergies = preferences?.allergies || [];
 
-  // 1. Calculate calorie target for this meal:
-  // Breakfast = 25% of daily calories, Lunch = 35%, Dinner = 40%
+  // Split daily calories into 25%, 35% and 40%
   let mealMultiplier = 0.35;
   if (mealData.name === 'Breakfast') {
     mealMultiplier = 0.25;
@@ -47,16 +34,14 @@ export function generateBalancedPlates(mealData, preferences, locationName = 'Wi
 
   const suggestions = [];
 
-  // 2. Loop through each dining station (e.g. La Fonda, Classic Flavors, Chopstix)
   for (let i = 0; i < mealData.stations.length; i++) {
     const station = mealData.stations[i];
 
-    // Skip dessert stations and allergy bread request stations as main meal plates
+    // Skip dessert and special request stations
     if (station.name === 'Delectables' || station.name === 'By Request') {
       continue;
     }
 
-    // Filter items at this station that match the user's diet
     const eligibleItems = [];
     for (let j = 0; j < station.items.length; j++) {
       const item = station.items[j];
@@ -69,11 +54,9 @@ export function generateBalancedPlates(mealData, preferences, locationName = 'Wi
       }
     }
 
-    // If this station has eligible food, bundle up to 3 items into a meal plate
     if (eligibleItems.length > 0) {
       const plateItems = eligibleItems.slice(0, 3);
 
-      // Sum up the calories and macros with a basic loop
       let totalCalories = 0;
       let totalProtein = 0;
       let totalCarbs = 0;
@@ -96,7 +79,6 @@ export function generateBalancedPlates(mealData, preferences, locationName = 'Wi
         }
       }
 
-      // Plate title from the first 1-2 items
       const title =
         plateItems.length > 1
           ? `${plateItems[0].name} & ${plateItems[1].name}`
@@ -123,8 +105,7 @@ export function generateBalancedPlates(mealData, preferences, locationName = 'Wi
     }
   }
 
-  // 3. Sort recommendations:
-  // Put allergen-safe plates first, then sort by closest to the calorie target
+  // Prioritize plates without flagged allergens
   suggestions.sort((a, b) => {
     if (a.isAllergenSafe !== b.isAllergenSafe) {
       return a.isAllergenSafe ? -1 : 1;
@@ -132,6 +113,5 @@ export function generateBalancedPlates(mealData, preferences, locationName = 'Wi
     return a.calorieDifference - b.calorieDifference;
   });
 
-  // Return top 2 to 3 suggestions
   return suggestions.slice(0, 3);
 }

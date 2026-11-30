@@ -27,13 +27,11 @@ export default function MealSection({
   const isCompleted = status === 'completed';
   const isSkipped = status === 'skipped';
 
-  // Find corresponding meal from parsed HFS menu XML
   const currentMealData = useMemo(() => {
     if (!menuData || !menuData.meals) return null;
     return menuData.meals.find((m) => m.name.toLowerCase() === mealType.toLowerCase()) || null;
   }, [menuData, mealType]);
 
-  // Dynamically generate 1 to 3 balanced plates based on XML data & user preferences
   const generatedPlates = useMemo(() => {
     if (!currentMealData) return [];
     return generateBalancedPlates(currentMealData, preferences, menuData?.location || 'Wiley');
@@ -75,7 +73,6 @@ export default function MealSection({
 
   return (
     <div id={`section-${mealKey}`} className="font-sans relative pl-7 sm:pl-10 pb-10 sm:pb-14">
-      {/* Vertical Timeline Spine Line */}
       {!isLast && (
         <div
           aria-hidden="true"
@@ -85,7 +82,6 @@ export default function MealSection({
         />
       )}
 
-      {/* Step Indicator Node on Timeline */}
       <div
         className={`absolute left-0 top-0.5 w-[23px] h-[23px] sm:w-[27px] sm:h-[27px] rounded-full flex items-center justify-center text-xs sm:text-xs transition-colors ${
           isCompleted
@@ -100,9 +96,7 @@ export default function MealSection({
         {isCompleted ? '✓' : isSkipped ? '—' : isLocked ? '·' : ''}
       </div>
 
-      {/* Section Content */}
       <section className="transition-all duration-200">
-        {/* Section Heading Row */}
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
           <div className="flex items-baseline gap-2.5">
             <h3 className="text-2xl font-bold text-[#744577] ">
@@ -136,7 +130,6 @@ export default function MealSection({
           </p>
         </div>
 
-        {/* LOCKED STATE */}
         {isLocked && (
           <div className="p-6 rounded-md border border-dashed border-[#91b587] bg-[#e4efdf] text-stone-500 text-xs">
             <p className="font-medium text-stone-700">{mealType} is locked</p>
@@ -144,7 +137,6 @@ export default function MealSection({
           </div>
         )}
 
-        {/* COMPLETED STATE */}
         {isCompleted && loggedMeal && (
           <div className="p-4 sm:p-5 rounded-md border border-[#91b587] bg-[#d5e8ce] ">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -196,7 +188,6 @@ export default function MealSection({
           </div>
         )}
 
-        {/* SKIPPED STATE */}
         {isSkipped && (
           <div className="p-4 rounded-md border border-[#b7cdb0] bg-[#e4efdf] flex items-center justify-between text-xs">
             <span className="text-stone-600">
@@ -212,10 +203,8 @@ export default function MealSection({
           </div>
         )}
 
-        {/* CURRENT / ACTIVE STATE */}
         {isCurrent && (
           <div className="space-y-4">
-            {/* Breakfast: Embed preferences */}
             {mealKey === 'breakfast' && (
               <DailyPreferencesForm
                 preferences={preferences}
@@ -224,7 +213,6 @@ export default function MealSection({
               />
             )}
 
-            {/* Generated Plates Header */}
             <div className="flex flex-wrap items-baseline justify-between gap-2 pt-1">
               <div>
                 <span className="text-base font-semibold text-[#40583b] block">
@@ -246,7 +234,6 @@ export default function MealSection({
               )}
             </div>
 
-            {/* Generated Balanced Plates Grid (1 to 3 options) */}
             {generatedPlates.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {generatedPlates.map((plate) => (
@@ -274,7 +261,6 @@ export default function MealSection({
               </div>
             )}
 
-            {/* Optional Expandable: Browse All Raw Station Dishes */}
             {showAllDishes && currentMealData && (
               <div className="mt-3 p-4 rounded-md border border-[#91b587] bg-[#dcebd5] space-y-3 animate-fade-in text-xs">
                 <div className="flex items-baseline justify-between border-b border-[#b7cdb0] pb-2">
@@ -327,7 +313,6 @@ export default function MealSection({
               </div>
             )}
 
-            {/* Bottom Actions Bar */}
             <div className="pt-3 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
